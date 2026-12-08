@@ -198,6 +198,16 @@ in
         '';
       };
 
+      allowTemporaryPorts = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Whether ports can be opened temporarily, using {command}`nixos-firewall-tool`.
+
+          This option only works with the iptables and nftables based firewalls.
+        '';
+      };
+
       checkReversePath = lib.mkOption {
         type = lib.types.either lib.types.bool (
           lib.types.enum [
