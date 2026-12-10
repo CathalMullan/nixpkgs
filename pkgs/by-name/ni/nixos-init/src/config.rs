@@ -13,6 +13,8 @@ pub struct Config {
     pub sh_binary: Option<String>,
     pub etc_basedir: Option<String>,
     pub etc_metadata_image: Option<String>,
+    #[serde(default)]
+    pub etc_overlay_mutable: bool,
 }
 
 /// The part of `boot.json` that nixos-init reads.
