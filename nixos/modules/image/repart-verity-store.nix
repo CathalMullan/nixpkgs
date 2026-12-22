@@ -163,7 +163,7 @@ in
       uki =
         let
           inherit (config.system.boot.loader) ukiFile;
-          cmdline = "init=${config.system.build.toplevel}/init ${toString config.boot.kernelParams}";
+          cmdline = config.boot.uki.settings.UKI.Cmdline;
         in
         # override the default UKI
         lib.mkOverride 99 (
