@@ -438,11 +438,11 @@ in
 
       # Create /etc/modules-load.d/nixos.conf, which is read by
       # systemd-modules-load.service to load required kernel modules.
-      environment.etc = {
+      environment.etc = mkIf config.systemd.package.withKmod {
         "modules-load.d/nixos.conf".source = kernelModulesConf;
       };
 
-      systemd.services.systemd-modules-load = {
+      systemd.services.systemd-modules-load = mkIf config.systemd.package.withKmod {
         wantedBy = [ "multi-user.target" ];
         restartTriggers = [ kernelModulesConf ];
         serviceConfig = {

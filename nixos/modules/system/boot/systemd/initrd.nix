@@ -50,7 +50,7 @@ let
     let
       kconfig = config.system.build.kernel.config;
     in
-    kconfig.isSet "MODULES" -> kconfig.isYes "MODULES";
+    cfg.package.withKmod && (kconfig.isSet "MODULES" -> kconfig.isYes "MODULES");
 
   upstreamUnits = [
     "basic.target"
@@ -74,10 +74,8 @@ let
     "initrd-usr-fs.target"
     "initrd.target"
     "kexec.target"
-    "kmod-static-nodes.service"
     "local-fs-pre.target"
     "local-fs.target"
-    "modprobe@.service"
     "multi-user.target"
     "paths.target"
     "poweroff.target"
@@ -106,13 +104,17 @@ let
     "systemd-journald.service"
     "systemd-journald.socket"
     "systemd-kexec.service"
-    "systemd-modules-load.service"
     "systemd-poweroff.service"
     "systemd-reboot.service"
     "systemd-sysctl.service"
     "timers.target"
     "umount.target"
     "systemd-bsod.service"
+  ]
+  ++ lib.optionals withKmod [
+    "kmod-static-nodes.service"
+    "modprobe@.service"
+    "systemd-modules-load.service"
   ]
   ++ cfg.additionalUpstreamUnits;
 
@@ -614,7 +616,6 @@ in
         "${cfg.package}/lib/systemd/systemd-hibernate-resume"
         "${cfg.package}/lib/systemd/systemd-journald"
         "${cfg.package}/lib/systemd/systemd-makefs"
-        "${cfg.package}/lib/systemd/systemd-modules-load"
         "${cfg.package}/lib/systemd/systemd-remount-fs"
         "${cfg.package}/lib/systemd/systemd-shutdown"
         "${cfg.package}/lib/systemd/systemd-sulogin-shell"
@@ -640,6 +641,7 @@ in
         # Resolving sysroot symlinks without code exec
         "${config.system.nixos-init.package}/bin/resolve-in-root"
       ]
+      ++ lib.optional withKmod "${cfg.package}/lib/systemd/systemd-modules-load"
       ++ lib.optionals config.system.nixos-init.enable [
         "${config.system.nixos-init.package}/bin/initrd-init"
       ]
