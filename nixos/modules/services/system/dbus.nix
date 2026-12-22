@@ -135,18 +135,7 @@ in
 
       users.groups.messagebus.gid = config.ids.gids.messagebus;
 
-      # Install dbus for dbus tools even when using dbus-broker
-      environment.systemPackages = [
-        cfg.dbusPackage
-      ];
-
-      # You still need the dbus reference implementation installed to use dbus-broker
-      systemd.packages = [
-        cfg.dbusPackage
-      ];
-
       services.dbus.packages = [
-        cfg.dbusPackage
         config.system.path
       ];
 
@@ -186,6 +175,18 @@ in
     })
 
     (mkIf (cfg.implementation == "dbus") {
+      environment.systemPackages = [
+        cfg.dbusPackage
+      ];
+
+      systemd.packages = [
+        cfg.dbusPackage
+      ];
+
+      services.dbus.packages = [
+        cfg.dbusPackage
+      ];
+
       security.wrappers.dbus-daemon-launch-helper = {
         source = "${cfg.dbusPackage}/libexec/dbus-daemon-launch-helper";
         owner = "root";
@@ -233,13 +234,29 @@ in
         cfg.brokerPackage
       ];
 
-      # Just to be sure we don't restart through the unit alias
-      systemd.services.dbus.reloadIfChanged = true;
-      systemd.user.services.dbus.reloadIfChanged = true;
+      systemd.sockets.dbus = {
+        description = "D-Bus System Message Bus Socket";
+        wantedBy = [ "sockets.target" ];
+        socketConfig.ListenStream = "/run/dbus/system_bus_socket";
+      };
+
+      systemd.user.sockets.dbus = {
+        description = "D-Bus User Message Bus Socket";
+        socketConfig = {
+          ListenStream = "%t/bus";
+          ExecStartPost = "-${config.systemd.package}/bin/systemctl --user set-environment DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus";
+        };
+      };
+
+      systemd.tmpfiles.rules = [
+        "d /var/lib/dbus 0755 - - -"
+        "L /var/lib/dbus/machine-id - - - - /etc/machine-id"
+      ];
 
       # NixOS Systemd Module doesn't respect 'Install'
       # https://github.com/NixOS/nixpkgs/issues/108643
       systemd.services.dbus-broker = {
+        wantedBy = [ "multi-user.target" ];
         aliases = [
           # allow other services to just depend on dbus,
           # but also a hack aiding to prevent dbus from restarting when switching from dbus-broker back to dbus
